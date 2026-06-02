@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#080813" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="MF Portfolio" />
+  <title>MF Portfolio</title>
+  <link rel="manifest" href="manifest.json" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&family=Space+Mono:wght@700&display=swap');
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #080813;
+      --card: #111122;
+      --border: #1C1C34;
+      --text: #EEEEFF;
+      --muted: #444;
+      --green: #00C896;
+      --orange: #FF6B35;
+      --purple: #7B61FF;
+    }
+    html, body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; min-height: 100vh; overflow-x: hidden; }
+    body { max-width: 430px; margin: 0 auto; padding-bottom: 80px; }
+
+    /* STATUS */
+    .statusbar { display: flex; justify-content: space-between; padding: 14px 20px 0; font-size: 11px; color: #555; font-family: 'Space Mono', monospace; }
+
+    /* HEADER */
+    .header { padding: 12px 20px 0; animation: up .4s ease; }
+    .label { color: #444; font-size: 11px; letter-spacing: 1.2px; text-transform: uppercase; font-weight: 600; }
+    .total-row { display: flex; justify-content: space-between; align-items: flex-start; margin-top: 4px; }
+    .total-val { font-size: 40px; font-weight: 700; letter-spacing: -2px; font-family: 'Space Mono', monospace; }
+    .icon-btn { width: 48px; height: 48px; border-radius: 14px; background: linear-gradient(135deg,#00C896,#007A5E); display: flex; align-items: center; justify-content: center; font-size: 24px; box-shadow: 0 4px 20px rgba(0,200,150,.35); }
+    .ret-row { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+    .ret-badge { background: rgba(0,200,150,.18); color: var(--green); border-radius: 20px; padding: 3px 12px; font-size: 12px; font-weight: 700; }
+    .since { color: #444; font-size: 11px; }
+
+    /* STATS STRIP */
+    .stats { display: flex; margin: 14px 20px 0; background: var(--card); border-radius: 14px; padding: 12px 16px; border: 1px solid var(--border); }
+    .stat { flex: 1; }
+    .stat.c { text-align: center; }
+    .stat.r { text-align: right; }
+    .stat-label { color: #444; font-size: 9px; text-transform: uppercase; letter-spacing: .8px; }
+    .stat-val { font-size: 14px; font-weight: 700; margin-top: 3px; font-family: 'Space Mono', monospace; }
+
+    /* TABS */
+    .tabs { display: flex; padding: 14px 20px 0; gap: 8px; }
+    .tab-btn { flex: 1; padding: 9px 0; border-radius: 10px; font-size: 12px; font-weight: 700; letter-spacing: .4px; text-transform: capitalize; border: none; cursor: pointer; font-family: 'DM Sans'; transition: all .2s; background: var(--card); color: #444; }
+    .tab-btn.active { background: var(--green); color: #080813; box-shadow: 0 4px 16px rgba(0,200,150,.3); }
+
+    /* CONTENT */
+    .content { padding: 14px 20px 0; }
+
+    /* CHART CARD */
+    .chart-card { background: var(--card); border-radius: 16px; padding: 14px 10px 10px; border: 1px solid var(--border); margin-bottom: 12px; }
+    .chart-title { font-size: 10px; color: #444; padding-left: 4px; margin-bottom: 10px; text-transform: uppercase; letter-spacing: .8px; font-weight: 600; }
+    canvas { width: 100% !important; }
+
+    /* SIP CARD */
+    .sip-card { background: linear-gradient(135deg,rgba(0,200,150,.1),rgba(123,97,255,.1)); border: 1px solid rgba(0,200,150,.2); border-radius: 14px; padding: 12px 16px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+    .sip-amt { font-size: 20px; font-weight: 700; font-family: 'Space Mono', monospace; }
+    .sip-badge { background: rgba(0,200,150,.15); border-radius: 10px; padding: 8px 14px; text-align: center; }
+    .sip-badge-n { font-size: 13px; color: var(--green); font-weight: 700; }
+
+    /* FUND CARD */
+    .fund-card { background: var(--card); border-radius: 14px; padding: 14px 16px; border: 1px solid var(--border); margin-bottom: 10px; display: flex; align-items: center; gap: 12px; cursor: pointer; transition: transform .15s; -webkit-tap-highlight-color: transparent; }
+    .fund-card:active { transform: scale(.97); }
+    .fund-dot-wrap { width: 42px; height: 42px; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .fund-dot { width: 12px; height: 12px; border-radius: 50%; }
+    .fund-name { font-size: 13px; font-weight: 700; }
+    .fund-sub  { font-size: 10px; color: #444; margin-top: 2px; }
+    .fund-val  { font-size: 15px; font-weight: 700; font-family: 'Space Mono', monospace; text-align: right; }
+    .fund-ret  { font-size: 11px; color: var(--green); font-weight: 700; text-align: right; }
+
+    /* FUND DETAIL */
+    .fund-detail { border-radius: 18px; padding: 16px; margin-bottom: 14px; }
+    .detail-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; }
+    .detail-cat { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+    .detail-cat-dot { width: 8px; height: 8px; border-radius: 50%; }
+    .detail-cat-txt { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .8px; }
+    .detail-name { font-size: 15px; font-weight: 700; }
+    .detail-val { font-size: 20px; font-weight: 700; font-family: 'Space Mono', monospace; text-align: right; }
+    .detail-ret { font-size: 12px; color: var(--green); font-weight: 700; text-align: right; }
+    .stats3 { display: flex; gap: 6px; margin-bottom: 14px; }
+    .stat3 { flex: 1; background: #080813; border-radius: 10px; padding: 8px 10px; border: 1px solid var(--border); }
+    .stat3-label { font-size: 9px; color: #444; text-transform: uppercase; letter-spacing: .6px; }
+    .stat3-val { font-size: 12px; font-weight: 700; margin-top: 3px; font-family: 'Space Mono', monospace; }
+
+    /* PIE */
+    .legend { display: flex; justify-content: center; gap: 16px; margin-top: 10px; flex-wrap: wrap; }
+    .legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: #888; }
+    .legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+    /* PERF TABLE */
+    .perf-table { background: var(--card); border-radius: 16px; padding: 16px; border: 1px solid var(--border); }
+    .perf-head { display: flex; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+    .perf-head span { flex: 1; font-size: 9px; color: #333; font-weight: 700; text-transform: uppercase; }
+    .perf-head span:not(:first-child) { text-align: right; }
+    .perf-row { display: flex; align-items: center; padding: 10px 0; border-bottom: 1px solid #0C0C1A; }
+    .perf-row span { flex: 1; font-size: 11px; }
+    .perf-row span:not(:first-child) { text-align: right; font-family: 'Space Mono', monospace; }
+    .perf-total { margin-top: 10px; padding: 12px 14px; background: linear-gradient(135deg,rgba(0,200,150,.08),rgba(123,97,255,.08)); border-radius: 10px; border: 1px solid rgba(0,200,150,.2); display: flex; justify-content: space-between; align-items: center; }
+    .perf-total span { font-size: 12px; font-family: 'Space Mono', monospace; }
+
+    /* PILL SELECTOR */
+    .pill-row { display: flex; gap: 8px; margin-bottom: 14px; }
+    .pill { flex: 1; padding: 8px 4px; border-radius: 10px; font-size: 10px; font-weight: 700; cursor: pointer; font-family: 'DM Sans'; transition: all .2s; -webkit-tap-highlight-color: transparent; }
+
+    /* BOTTOM NAV */
+    .bottom-nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 430px; background: rgba(8,8,19,.96); backdrop-filter: blur(20px); border-top: 1px solid var(--border); padding: 8px 0 18px; display: flex; justify-content: space-around; z-index: 100; }
+    .nav-btn { background: none; border: none; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 22px; -webkit-tap-highlight-color: transparent; }
+    .nav-icon { font-size: 20px; }
+    .nav-label { font-size: 9px; font-weight: 700; letter-spacing: .5px; }
+
+    @keyframes up { from { opacity:0; transform:translateY(18px); } to { opacity:1; transform:none; } }
+
+    /* Install banner */
+    #install-banner { display: none; position: fixed; top: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 430px; background: var(--green); color: #080813; padding: 12px 20px; font-size: 13px; font-weight: 700; text-align: center; z-index: 999; cursor: pointer; }
+  </style>
+</head>
+<body>
+
+<div id="install-banner" onclick="installApp()">📲 Tap to Install as App</div>
+
+<div class="statusbar">
+  <span id="clock">9:41</span>
+  <span>●●● 🔋</span>
+</div>
+
+<!-- HEADER -->
+<div class="header">
+  <p class="label">MY MF PORTFOLIO</p>
+  <div class="total-row">
+    <div>
+      <div class="total-val">₹28.40L</div>
+      <div class="ret-row">
+        <span class="ret-badge">▲ +29.1%</span>
+        <span class="since">since Jan 2022</span>
+      </div>
+    </div>
+    <div class="icon-btn">📈</div>
+  </div>
+</div>
+
+<!-- STATS -->
+<div class="stats">
+  <div class="stat">
+    <div class="stat-label">Invested</div>
+    <div class="stat-val">₹22.00L</div>
+  </div>
+  <div class="stat c">
+    <div class="stat-label">Gain</div>
+    <div class="stat-val" style="color:var(--green)">+₹6.40L</div>
+  </div>
+  <div class="stat r">
+    <div class="stat-label">XIRR</div>
+    <div class="stat-val" style="color:var(--purple)">~17.2%</div>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('overview',this)">Overview</button>
+  <button class="tab-btn" onclick="switchTab('funds',this)">Funds</button>
+  <button class="tab-btn" onclick="switchTab('analytics',this)">Analytics</button>
+</div>
+
+<!-- CONTENT -->
+<div class="content">
+
+  <!-- OVERVIEW -->
+  <div id="tab-overview">
+    <div class="chart-card">
+      <div class="chart-title">Portfolio Growth · Jan 2022 – May 2026</div>
+      <canvas id="overviewChart" height="160"></canvas>
+    </div>
+    <div class="sip-card">
+      <div>
+        <div class="stat-label">Monthly SIP</div>
+        <div class="sip-amt">₹22,000</div>
+      </div>
+      <div style="text-align:center">
+        <div class="stat-label">Since</div>
+        <div style="font-size:14px;font-weight:700">Jan 2022</div>
+      </div>
+      <div class="sip-badge">
+        <div class="sip-badge-n">52 SIPs</div>
+        <div style="font-size:9px;color:#555">completed</div>
+      </div>
+    </div>
+    <div id="fund-cards"></div>
+  </div>
+
+  <!-- FUNDS -->
+  <div id="tab-funds" style="display:none">
+    <div class="pill-row" id="fund-pills"></div>
+    <div id="fund-details"></div>
+  </div>
+
+  <!-- ANALYTICS -->
+  <div id="tab-analytics" style="display:none">
+    <div class="chart-card" style="margin-bottom:12px">
+      <div class="chart-title">Allocation</div>
+      <canvas id="pieChart" height="200"></canvas>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:#00C896"></div>PPFAS (40%)</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#FF6B35"></div>Quant SC (30%)</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#7B61FF"></div>MO Mid Cap (30%)</div>
+      </div>
+    </div>
+    <div class="chart-card" style="margin-bottom:12px">
+      <div class="chart-title">Fund-wise Growth</div>
+      <canvas id="fundChart" height="180"></canvas>
+    </div>
+    <div class="perf-table">
+      <div class="stat-label" style="margin-bottom:12px;font-weight:700">Performance Summary</div>
+      <div class="perf-head">
+        <span>Fund</span><span>Invested</span><span>Current</span><span>Return</span>
+      </div>
+      <div id="perf-rows"></div>
+      <div class="perf-total">
+        <span style="font-size:13px;font-weight:700;font-family:'DM Sans'">Total</span>
+        <span style="color:#666">₹22.00L</span>
+        <span style="font-weight:700">₹28.40L</span>
+        <span style="color:#00C896;font-weight:700">▲29.1%</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- BOTTOM NAV -->
+<div class="bottom-nav">
+  <button class="nav-btn" onclick="switchTab('overview',null,'overview')">
+    <span class="nav-icon" id="ni-overview">🏠</span>
+    <span class="nav-label" id="nl-overview" style="color:var(--green)">Home</span>
+  </button>
+  <button class="nav-btn" onclick="switchTab('funds',null,'funds')">
+    <span class="nav-icon" id="ni-funds" style="filter:grayscale(1) opacity(.35)">📊</span>
+    <span class="nav-label" id="nl-funds" style="color:#333">Funds</span>
+  </button>
+  <button class="nav-btn" onclick="switchTab('analytics',null,'analytics')">
+    <span class="nav-icon" id="ni-analytics" style="filter:grayscale(1) opacity(.35)">📉</span>
+    <span class="nav-label" id="nl-analytics" style="color:#333">Analytics</span>
+  </button>
+</div>
+
+<script>
+// ── DATA ────────────────────────────────────────────────────────────────────
+const FUNDS = {
+  pp:      { name:"Parag Parikh Flexi Cap", short:"PPFAS",      color:"#00C896", cat:"Flexi Cap",  alloc:40, inv:880000,  cur:1136000, gain:256000, ret:29.1 },
+  quant:   { name:"Quant Small Cap Fund",   short:"Quant SC",   color:"#FF6B35", cat:"Small Cap",  alloc:30, inv:660000,  cur:892000,  gain:232000, ret:35.2 },
+  motilal: { name:"Motilal Oswal Mid Cap",  short:"MO Mid Cap", color:"#7B61FF", cat:"Mid Cap",    alloc:30, inv:660000,  cur:812000,  gain:152000, ret:23.0 },
+};
+const KEYS = ["pp","quant","motilal"];
+
+function buildChart() {
+  const labels=[], pp=[], quant=[], motilal=[], total=[], invested=[];
+  for(let i=0;i<52;i++){
+    const d=new Date(2022,i,1);
+    labels.push(d.toLocaleDateString("en-IN",{month:"short",year:"2-digit"}));
+    const t=i/51;
+    const ease=t<.5?2*t*t:-1+(4-2*t)*t;
+    const ppV      = Math.round(FUNDS.pp.inv      +(FUNDS.pp.cur      -FUNDS.pp.inv)     *ease +Math.sin(i*.9)*6000*(1-t));
+    const qV       = Math.round(FUNDS.quant.inv   +(FUNDS.quant.cur   -FUNDS.quant.inv)  *ease +Math.sin(i*1.3)*12000*(1-t));
+    const mV       = Math.round(FUNDS.motilal.inv +(FUNDS.motilal.cur -FUNDS.motilal.inv)*ease +Math.sin(i*.7)*8000*(1-t));
+    pp.push(ppV); quant.push(qV); motilal.push(mV);
+    total.push(ppV+qV+mV);
+    invested.push(2200000);
+  }
+  // force exact end
+  pp[51]=FUNDS.pp.cur; quant[51]=FUNDS.quant.cur; motilal[51]=FUNDS.motilal.cur;
+  total[51]=2840000;
+  return {labels,pp,quant,motilal,total,invested};
+}
+const CD = buildChart();
+
+const L = v => `₹${(v/100000).toFixed(2)}L`;
+
+// ── CHART.JS DEFAULTS ────────────────────────────────────────────────────────
+Chart.defaults.color = "#444";
+Chart.defaults.borderColor = "#1A1A2E";
+Chart.defaults.font.family = "'DM Sans', sans-serif";
+
+let charts = {};
+
+function makeOverviewChart(){
+  if(charts.overview) charts.overview.destroy();
+  const ctx = document.getElementById("overviewChart").getContext("2d");
+  charts.overview = new Chart(ctx,{
+    type:"line",
+    data:{
+      labels: CD.labels,
+      datasets:[
+        { label:"Total", data:CD.total, borderColor:"#00C896", borderWidth:2.5, pointRadius:0, tension:.4,
+          fill:true, backgroundColor:"rgba(0,200,150,0.07)" },
+        { label:"Invested", data:CD.invested, borderColor:"#2A2A45", borderWidth:1.5, borderDash:[4,4], pointRadius:0, tension:0, fill:false },
+      ]
+    },
+    options:{
+      responsive:true, animation:{duration:600},
+      plugins:{ legend:{display:false}, tooltip:{
+        callbacks:{ label: ctx => `${ctx.dataset.label}: ${L(ctx.parsed.y)}` }
+      }},
+      scales:{
+        x:{ ticks:{ maxTicksLimit:7, font:{size:9} }, grid:{color:"#1A1A2E"} },
+        y:{ ticks:{ callback:v=>`${(v/100000).toFixed(0)}L`, font:{size:9}, maxTicksLimit:5 }, grid:{color:"#1A1A2E"} }
+      }
+    }
+  });
+}
+
+function makePieChart(){
+  if(charts.pie) charts.pie.destroy();
+  const ctx=document.getElementById("pieChart").getContext("2d");
+  charts.pie = new Chart(ctx,{
+    type:"doughnut",
+    data:{
+      labels:["PPFAS (40%)","Quant SC (30%)","MO Mid Cap (30%)"],
+      datasets:[{ data:[40,30,30], backgroundColor:["#00C896","#FF6B35","#7B61FF"], borderWidth:0, hoverOffset:8 }]
+    },
+    options:{
+      responsive:true, cutout:"60%", animation:{duration:600},
+      plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label:c=>`${c.label}: ${c.parsed}%` } } }
+    }
+  });
+}
+
+function makeFundChart(){
+  if(charts.fund) charts.fund.destroy();
+  const ctx=document.getElementById("fundChart").getContext("2d");
+  charts.fund = new Chart(ctx,{
+    type:"line",
+    data:{
+      labels: CD.labels,
+      datasets:[
+        { label:"PPFAS",      data:CD.pp,      borderColor:"#00C896", borderWidth:2, pointRadius:0, tension:.4, fill:false },
+        { label:"Quant SC",   data:CD.quant,   borderColor:"#FF6B35", borderWidth:2, pointRadius:0, tension:.4, fill:false },
+        { label:"MO Mid Cap", data:CD.motilal, borderColor:"#7B61FF", borderWidth:2, pointRadius:0, tension:.4, fill:false },
+      ]
+    },
+    options:{
+      responsive:true, animation:{duration:600},
+      plugins:{ legend:{ position:"bottom", labels:{ boxWidth:8, font:{size:10}, color:"#666" } },
+        tooltip:{ callbacks:{ label:c=>`${c.dataset.label}: ${L(c.parsed.y)}` } } },
+      scales:{
+        x:{ ticks:{ maxTicksLimit:7, font:{size:9} }, grid:{color:"#1A1A2E"} },
+        y:{ ticks:{ callback:v=>`${(v/100000).toFixed(0)}L`, font:{size:9}, maxTicksLimit:5 }, grid:{color:"#1A1A2E"} }
+      }
+    }
+  });
+}
+
+// ── RENDER FUND CARDS ────────────────────────────────────────────────────────
+function renderFundCards(){
+  const el = document.getElementById("fund-cards");
+  el.innerHTML = KEYS.map(k=>{
+    const f=FUNDS[k];
+    return `<div class="fund-card" onclick="goFund('${k}')">
+      <div class="fund-dot-wrap" style="background:${f.color}22;border:1.5px solid ${f.color}44">
+        <div class="fund-dot" style="background:${f.color}"></div>
+      </div>
+      <div style="flex:1">
+        <div class="fund-name">${f.short}</div>
+        <div class="fund-sub">${f.cat} · ${f.alloc}% alloc</div>
+      </div>
+      <div>
+        <div class="fund-val">${L(f.cur)}</div>
+        <div class="fund-ret">▲ +${f.ret}%</div>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function goFund(k){
+  switchTab("funds", null, "funds");
+  setTimeout(()=>renderFundDetails(k),50);
+}
+
+// ── FUND PILLS ───────────────────────────────────────────────────────────────
+let activePill = null;
+function renderPills(active){
+  const el=document.getElementById("fund-pills");
+  el.innerHTML = KEYS.map(k=>{
+    const f=FUNDS[k];
+    const on=active===k;
+    return `<button class="pill" onclick="renderFundDetails('${k}')"
+      style="border:1.5px solid ${on?f.color:"#1C1C34"};background:${on?f.color+"22":"#111122"};color:${on?f.color:"#444"}"
+    >${f.short}</button>`;
+  }).join("");
+}
+
+let fundCharts={};
+function renderFundDetails(pick){
+  activePill=pick;
+  renderPills(pick);
+  const keys = pick ? [pick] : KEYS;
+  const el=document.getElementById("fund-details");
+
+  // destroy old mini charts
+  Object.values(fundCharts).forEach(c=>c.destroy());
+  fundCharts={};
+
+  el.innerHTML = keys.map(k=>{
+    const f=FUNDS[k];
+    return `
+    <div class="fund-detail" style="background:#111122;border:1px solid ${f.color}33;margin-bottom:14px">
+      <div class="detail-header">
+        <div>
+          <div class="detail-cat">
+            <div class="detail-cat-dot" style="background:${f.color}"></div>
+            <span class="detail-cat-txt" style="color:${f.color}">${f.cat}</span>
+          </div>
+          <div class="detail-name">${f.name}</div>
+        </div>
+        <div>
+          <div class="detail-val">${L(f.cur)}</div>
+          <div class="detail-ret">▲ +${f.ret}%</div>
+        </div>
+      </div>
+      <div class="stats3">
+        <div class="stat3"><div class="stat3-label">Invested</div><div class="stat3-val">${L(f.inv)}</div></div>
+        <div class="stat3"><div class="stat3-label">Gain</div><div class="stat3-val" style="color:#00C896">+${L(f.gain)}</div></div>
+        <div class="stat3"><div class="stat3-label">Alloc</div><div class="stat3-val" style="color:${f.color}">${f.alloc}%</div></div>
+      </div>
+      <canvas id="miniChart-${k}" height="110"></canvas>
+    </div>`;
+  }).join("");
+
+  // draw mini charts
+  setTimeout(()=>{
+    keys.forEach(k=>{
+      const f=FUNDS[k];
+      const ctx=document.getElementById(`miniChart-${k}`).getContext("2d");
+      const data=CD[k];
+      fundCharts[k]=new Chart(ctx,{
+        type:"line",
+        data:{
+          labels:CD.labels,
+          datasets:[
+            { label:f.short, data:data, borderColor:f.color, borderWidth:2, pointRadius:0, tension:.4, fill:true, backgroundColor:f.color+"18" },
+            { label:"Invested", data:Array(52).fill(f.inv), borderColor:"#2A2A45", borderWidth:1.5, borderDash:[3,3], pointRadius:0, tension:0, fill:false },
+          ]
+        },
+        options:{
+          responsive:true, animation:{duration:500},
+          plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label:c=>`${c.dataset.label}: ${L(c.parsed.y)}` } } },
+          scales:{
+            x:{ ticks:{ maxTicksLimit:6, font:{size:8} }, grid:{color:"#141426"} },
+            y:{ ticks:{ callback:v=>`${(v/100000).toFixed(0)}L`, font:{size:8}, maxTicksLimit:4 }, grid:{color:"#141426"} }
+          }
+        }
+      });
+    });
+  },50);
+}
+
+// ── PERF TABLE ───────────────────────────────────────────────────────────────
+function renderPerfRows(){
+  document.getElementById("perf-rows").innerHTML = KEYS.map(k=>{
+    const f=FUNDS[k];
+    return `<div class="perf-row">
+      <span style="display:flex;align-items:center;gap:5px">
+        <span style="width:7px;height:7px;border-radius:50%;background:${f.color};display:inline-block"></span>
+        ${f.short.split(" ")[0]}
+      </span>
+      <span style="color:#666">${L(f.inv)}</span>
+      <span style="font-weight:700">${L(f.cur)}</span>
+      <span style="color:#00C896;font-weight:700">▲${f.ret}%</span>
+    </div>`;
+  }).join("");
+}
+
+// ── TAB SWITCHING ────────────────────────────────────────────────────────────
+let currentTab = "overview";
+function switchTab(id, btnEl, navId){
+  ["overview","funds","analytics"].forEach(t=>{
+    document.getElementById("tab-"+t).style.display = t===id?"block":"none";
+  });
+  document.querySelectorAll(".tab-btn").forEach(b=>b.classList.remove("active"));
+  if(btnEl) btnEl.classList.add("active");
+  else {
+    document.querySelectorAll(".tab-btn").forEach((b,i)=>{
+      if(["overview","funds","analytics"][i]===id) b.classList.add("active");
+    });
+  }
+  // nav
+  ["overview","funds","analytics"].forEach(n=>{
+    document.getElementById("ni-"+n).style.filter = n===id?"none":"grayscale(1) opacity(.35)";
+    document.getElementById("nl-"+n).style.color  = n===id?"var(--green)":"#333";
+  });
+  currentTab=id;
+
+  // lazy init charts
+  if(id==="overview") { makeOverviewChart(); }
+  if(id==="funds")    { renderPills(activePill); renderFundDetails(activePill); }
+  if(id==="analytics"){ makePieChart(); makeFundChart(); renderPerfRows(); }
+}
+
+// ── CLOCK ────────────────────────────────────────────────────────────────────
+function updateClock(){
+  const n=new Date();
+  document.getElementById("clock").textContent=
+    n.getHours().toString().padStart(2,"0")+":"+n.getMinutes().toString().padStart(2,"0");
+}
+updateClock(); setInterval(updateClock,10000);
+
+// ── PWA INSTALL ──────────────────────────────────────────────────────────────
+let deferredPrompt;
+window.addEventListener("beforeinstallprompt",e=>{
+  e.preventDefault(); deferredPrompt=e;
+  document.getElementById("install-banner").style.display="block";
+});
+function installApp(){
+  if(!deferredPrompt) return;
+  deferredPrompt.prompt();
+  deferredPrompt.userChoice.then(()=>{ deferredPrompt=null; document.getElementById("install-banner").style.display="none"; });
+}
+window.addEventListener("appinstalled",()=>{ document.getElementById("install-banner").style.display="none"; });
+
+// ── INIT ─────────────────────────────────────────────────────────────────────
+renderFundCards();
+makeOverviewChart();
+</script>
+</body>
+</html>
